@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rag-incremental-reindex
+  namespace: rag-pipeline
+spec:
+  schedule: "0 */4 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: reindexer
+              image: your-ecr/rag-pipeline:latest
+              command: ["python", "indexing/incremental_reindex.py"]
+              env:
+                - name: PINECONE_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: rag-secrets
+                      key: pinecone-api-key
+                - name: S3_BUCKET
+                  value: "huntington-docs"
+              resources:
+                limits:
+                  memory: "8Gi"
+                  cpu: "4"
+                  nvidia.com/gpu: "1"
